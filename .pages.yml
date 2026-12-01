@@ -50,9 +50,9 @@ content:
         type: text
         description: Write only confirmed event details, not private information or guesses. This text can appear verbatim in the automatically generated photo essay.
       - name: auto_photo_story
-        label: Automatically create a photo essay
+        label: Automatically research and write an AI game recap
         type: boolean
-        description: Uses the event title, date, location, photographer credit and verified event description to create a photo story when Visible on Site is enabled. Leave manually written article headline blank to use this option.
+        description: Searches for corroborated game results and writes an AI-assisted recap when Visible on Site is enabled. Leave Article Headline blank. Unverified recaps are withheld.
       - name: article_type
         label: Article Type
         type: string

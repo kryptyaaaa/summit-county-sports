@@ -32,6 +32,12 @@ jobs:
           node build.mjs
           touch _site/.nojekyll
 
+      - name: Research and write submitted game recaps
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          EDITORIAL_MODEL: ${{ vars.EDITORIAL_MODEL }}
+        run: node ai-editorial.mjs
+
       - name: Check published pages and uploaded media
         run: |
           test -s _site/assets/content-data.js
