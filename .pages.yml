@@ -46,8 +46,13 @@ content:
         label: Small headline / label
         type: string
       - name: summary
-        label: Event Description
+        label: Event Description / Verified Reporting Notes
         type: text
+        description: Write only confirmed event details, not private information or guesses. This text can appear verbatim in the automatically generated photo essay.
+      - name: auto_photo_story
+        label: Automatically create a photo essay
+        type: boolean
+        description: Uses the event title, date, location, photographer credit and verified event description to create a photo story when Visible on Site is enabled. Leave manually written article headline blank to use this option.
       - name: article_type
         label: Article Type
         type: string
@@ -110,7 +115,7 @@ content:
       - name: published
         label: Visible on Site
         type: boolean
-        description: Turn this off to save a gallery as a private draft.
+        description: Turn this off until the album and facts are ready. The GitHub repository is public, so unpublished files are not confidential.
   - name: site
     label: Site Info & Contact
     type: file

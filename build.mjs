@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { withPhotoStory } from './photo-story.mjs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,7 +16,7 @@ const events = fs.readdirSync(eventsDir).filter(f => f.endsWith('.json')).map(fi
     ...raw,
     slug: toSlug(path.basename(file, '.json')),
     gallery: Array.isArray(raw.gallery) ? raw.gallery : (raw.gallery ? [raw.gallery] : []),
-    published: raw.published !== false,
+    published: raw.auto_photo_story === true ? raw.published === true : raw.published !== false,
   };
 }).filter(e => e.published).sort((a, b) => Number(!!b.featured) - Number(!!a.featured) || String(b.event_date || '').localeCompare(String(a.event_date || '')) || a.title.localeCompare(b.title));
 const photoIsAvailable = value => {
@@ -44,7 +45,7 @@ const publicEvents = events.map(event => {
     cover: photoIsAvailable(event.cover) ? event.cover : (gallery[0] || ''),
     gallery,
   };
-});
+}).filter(e => e.auto_photo_story !== true || (e.gallery.length && e.photographer && e.event_date && e.category && e.title)).map(withPhotoStory);
 const data = { site, events: publicEvents };
 const js = `/* Generated from Pages CMS gallery files. Regenerate with node build.mjs. */\nwindow.SCS_CONTENT = ${JSON.stringify(data, null, 2).replace(/</g, '\\u003c')};\n`;
 const contentPath = path.join(root, 'assets', 'content-data.js');
@@ -63,7 +64,7 @@ const copy = p => {
   if (p.endsWith('.html') && p !== 'summitcountyconcerts/index.html') {
     const html = fs.readFileSync(path.join(root, p), 'utf8');
     const externalDataScript = /<script defer src="assets\/content-data\.js[^"]*"><\/script>/;
-    if (!externalDataScript.test(html) && p !== 'stats.html') throw new Error(`Gallery data script missing from ${p}`);
+    if (!externalDataScript.test(html) && p !== 'stats.html' && p !== 'photographers.html') throw new Error(`Gallery data script missing from ${p}`);
     const current = html.replace(externalDataScript, inlineGalleryData).replace('</head>', `${analyticsSnippet}</head>`)
       .replace(/app\.js\?v=[^"]+/g, `app.js?v=${assetVersion('app.js')}`)
       .replace(/styles\.css\?v=[^"]+/g, `styles.css?v=${assetVersion('styles.css')}`)
@@ -74,7 +75,7 @@ const copy = p => {
     fs.copyFileSync(path.join(root, p), destination);
   }
 };
-['index.html', 'portfolio.html', 'event.html', 'stories.html', 'team.html', 'concerts.html', 'concert-event.html', 'stats.html', 'styles.css', 'app.js', 'concerts.css', 'concerts.js', 'assets/logo.svg', 'assets/favicon.svg', 'assets/content-data.js', 'robots.txt', 'sitemap.xml', 'summitcountyconcerts/index.html'].forEach(copy);
+['index.html', 'portfolio.html', 'event.html', 'stories.html', 'team.html', 'photographers.html', 'concerts.html', 'concert-event.html', 'stats.html', 'styles.css', 'app.js', 'concerts.css', 'concerts.js', 'assets/logo.svg', 'assets/favicon.svg', 'assets/content-data.js', 'robots.txt', 'sitemap.xml', 'summitcountyconcerts/index.html'].forEach(copy);
 let count = 0;
 for (const event of publicEvents) {
   for (const image of [event.cover, ...event.gallery]) {
