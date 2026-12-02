@@ -1,3 +1,4 @@
+import { verifiedStaff, albums } from './albums.mjs';
 // Private credential desk. Deploy only with a D1 binding and provisioned staff credentials.
 import { page } from './page.mjs';
 import { normalizeRequest, dueAt, canFollowUp, composeRequest, composeFollowup } from './rules.mjs';
@@ -86,12 +87,15 @@ async function processQueue(env){
 export default {
  async fetch(req,env){
   const url=new URL(req.url);
-  if(req.method==='GET'&&url.pathname==='/')return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});
+  if(req.method==='GET'&&url.pathname==='/'){if(!await verifiedStaff(req,env))return json({error:'Staff sign-in required'},401);return new Response(page,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Frame-Options':'DENY','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"}});}
   if(!url.pathname.startsWith('/api/'))return json({error:'Not found'},404);
   try{
    if(!env.DB)return json({error:'Service not configured'},503);
-   const staff=await auth(req,env);
+   const staff=await verifiedStaff(req,env);
    if(!staff)return json({error:'Staff sign-in required'},401);
+   if(req.method==='POST'&&req.headers.get('Origin')!==url.origin)return json({error:'Invalid request origin'},403);
+   if(url.pathname==='/api/me')return json({name:staff.name,email:staff.email});
+   if(url.pathname.startsWith('/api/albums'))return albums(req,env,staff,url);
    if(req.method==='GET'&&url.pathname==='/api/requests'){
     const {results}=await env.DB.prepare('SELECT id,school,opponent,sport,event_date,coverage,status,followups,created_at FROM media_requests WHERE staff_email=? ORDER BY created_at DESC LIMIT 100').bind(staff.email).all();
     return json({requests:results,mailEnabled:env.ENABLE_MAIL==='true'});
