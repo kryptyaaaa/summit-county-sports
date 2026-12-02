@@ -10,7 +10,8 @@ const emailOk=s=>typeof s==='string'&&/^[a-z0-9.!#$%&'*+/=?^_{}|~-]+@[a-z0-9.-]+
 const header=(m,k)=>(m.payload?.headers||[]).find(h=>h.name.toLowerCase()===k.toLowerCase())?.value||'';
 const addr=s=>String(s).match(/<([^<>]+)>/)?.[1]?.toLowerCase()||String(s).trim().toLowerCase();
 const oneLine=s=>String(s).replace(/[\r\n]/g,' ').slice(0,240);
-const subject=s=>'=?UTF-8?B?'+b64(oneLine(s)).replace(/-/g,'+').replace(/_/g,'/')+'?=';
+const standard64=s=>{const v=s.replace(/-/g,'+').replace(/_/g,'/');return v+'='.repeat((4-v.length%4)%4);};
+const subject=s=>'=?UTF-8?B?'+standard64(b64(oneLine(s)))+'?=';
 async function auth(req,env){
  const email=(req.headers.get('X-Staff-Email')||'').trim().toLowerCase();
  const token=(req.headers.get('Authorization')||'').replace(/^Bearer /,'');
@@ -37,7 +38,7 @@ async function send(token,env,to,title,body,threadId,replyTo,attachment){
  if(attachment){
   const boundary='scs-'+crypto.randomUUID();
   headers.push('Content-Type: multipart/mixed; boundary="'+boundary+'"');
-  payload=['--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body,'--'+boundary,'Content-Type: application/octet-stream; name="credential-response.eml"','Content-Disposition: attachment; filename="credential-response.eml"','Content-Transfer-Encoding: base64','',attachment.replace(/-/g,'+').replace(/_/g,'/').replace(/.{76}/g,'$&\r\n'),'--'+boundary+'--'].join('\r\n');
+  payload=['--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body,'--'+boundary,'Content-Type: application/octet-stream; name="credential-response.eml"','Content-Disposition: attachment; filename="credential-response.eml"','Content-Transfer-Encoding: base64','',standard64(attachment).replace(/.{76}/g,'attachment.replace(/-/g,'+').replace(/_/g,'/').replace(/.{76}/g,'$&\r\n')\r\n'),'--'+boundary+'--'].join('\r\n');
  }else{headers.push('Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit');payload=body;}
  return gmail(token,'messages/send',{raw:b64(headers.join('\r\n')+'\r\n\r\n'+payload),...(threadId?{threadId}:{})});
 }
@@ -46,7 +47,7 @@ async function processQueue(env){
  if(env.ENABLE_MAIL!=='true'||!env.GMAIL_REFRESH_TOKEN)return;
  const token=await gmailToken(env);
  const now=Date.now();
- const {results}=await env.DB.prepare("SELECT * FROM media_requests WHERE status IN ('queued','sent') AND event_date>=? ORDER BY created_at LIMIT 25").bind(new Date(now).toISOString().slice(0,10)).all();
+ const {results}=await env.DB.prepare("SELECT * FROM media_requests WHERE status IN ('queued','sent') AND event_date>=? ORDER BY CASE WHEN status='queued' THEN 0 ELSE 1 END, COALESCE(next_at,created_at) LIMIT 25").bind(new Date(now).toISOString().slice(0,10)).all();
  for(const r of results){
   try{
    if(r.status==='queued'){
