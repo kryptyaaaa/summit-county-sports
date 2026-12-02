@@ -1,0 +1,20 @@
+name: Test staff portal
+on:
+  pull_request:
+    paths:
+      - 'staff-service/**'
+      - 'photo-story*'
+      - 'ai-editorial.mjs'
+      - '.github/workflows/staff-tests.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test photo-story.test.mjs staff-service/rules.test.mjs
+      - run: node --check staff-service/worker.mjs && node --check staff-service/page.mjs && node --check ai-editorial.mjs
