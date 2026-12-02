@@ -1,0 +1,12 @@
+# Staff credential desk (staged, not production)
+This Worker is intentionally separate from the public GitHub Pages repository's deployed site. Never put staff addresses, tokens, requests, Gmail credentials or unpublished photos in Git.
+## Provision
+- Create private D1 database and apply schema.sql; bind as DB. Deploy worker.mjs and imported modules via Cloudflare; configure a cron every 15 minutes.
+- Set STAFF_ACCOUNTS as a **secret** JSON object keyed by verified staff email, value {name,hash}. Generate independent random 32-byte credentials and store SHA-256 hashes; give each credential only to the relevant photographer. Revoke by removing their entry. No browser persistent storage.
+- Set VERIFIED_CONTACTS as secret JSON mapping lowercase host school names to verified official athletic director or credential inboxes. Validate the institution and source before entering. Unknown schools are saved as needs_contact; after verifying, an administrator must assign the recipient and change status to queued in D1. No automatically guessed email addresses.
+- Confirm the actual Gmail mailbox, configure Google OAuth consent and obtain a refresh token for Gmail send/read (gmail.send and gmail.readonly). Store GMAIL_CLIENT_ID, GMAIL_CLIENT_SECRET, GMAIL_REFRESH_TOKEN and GMAIL_SENDER as secrets. The ChatGPT Gmail connection is not a transferable OAuth credential.
+- Keep ENABLE_MAIL=false until sandbox tests pass, including recipient verification, reply thread association, forwarding to the requesting staff member only, followups, duplicate submissions, and failed sends. Enable true only after verifying the owner mailbox and test contacts. Use real scheduled triggers, not browser timers.
+- Uncertain delivery states sending, sending_followup, review_required require manual mailbox reconciliation; never blindly resend. Unexpected reply sender or automatic reply requires review. Forwarding currently attaches the original inbound message, not unrelated threads. Stop followups once any reply is detected.
+- Once deployed, link the verified Worker URL from photographers.html. No fake endpoint links.
+## Remaining work
+Private R2 upload intake and staff roles, per-game album publishing, durable verified article cache, automated contact research with official-source validation, admin contact review and approval dashboard, group requests across staff, and Gmail end-to-end tests. Existing Pages CMS upload/recap draft is separate. No live email delivery or data collection until provisioning is complete.
