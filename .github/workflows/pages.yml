@@ -27,7 +27,12 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Test staff and photo story rules
+        run: node --test photo-story.test.mjs staff-service/rules.test.mjs
+
       - name: Build all published galleries
+        env:
+          STAFF_PORTAL_URL: ${{ vars.STAFF_PORTAL_URL }}
         run: |
           node build.mjs
           touch _site/.nojekyll
