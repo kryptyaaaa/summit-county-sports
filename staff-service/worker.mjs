@@ -38,7 +38,7 @@ async function send(token,env,to,title,body,threadId,replyTo,attachment){
  if(attachment){
   const boundary='scs-'+crypto.randomUUID();
   headers.push('Content-Type: multipart/mixed; boundary="'+boundary+'"');
-  payload=['--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body,'--'+boundary,'Content-Type: application/octet-stream; name="credential-response.eml"','Content-Disposition: attachment; filename="credential-response.eml"','Content-Transfer-Encoding: base64','',standard64(attachment).replace(/.{76}/g,'attachment.replace(/-/g,'+').replace(/_/g,'/').replace(/.{76}/g,'$&\r\n')\r\n'),'--'+boundary+'--'].join('\r\n');
+  payload=['--'+boundary,'Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit','',body,'--'+boundary,'Content-Type: application/octet-stream; name="credential-response.eml"','Content-Disposition: attachment; filename="credential-response.eml"','Content-Transfer-Encoding: base64','',standard64(attachment).replace(/.{76}/g,'$&\r\n'),'--'+boundary+'--'].join('\r\n');
  }else{headers.push('Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: 8bit');payload=body;}
  return gmail(token,'messages/send',{raw:b64(headers.join('\r\n')+'\r\n\r\n'+payload),...(threadId?{threadId}:{})});
 }
