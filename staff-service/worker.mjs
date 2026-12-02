@@ -98,7 +98,7 @@ export default {
    if(url.pathname.startsWith('/api/albums'))return albums(req,env,staff,url);
    if(req.method==='GET'&&url.pathname==='/api/requests'){
     const {results}=await env.DB.prepare('SELECT id,school,opponent,sport,event_date,coverage,status,followups,created_at FROM media_requests WHERE staff_email=? ORDER BY created_at DESC LIMIT 100').bind(staff.email).all();
-    return json({requests:results,mailEnabled:env.ENABLE_MAIL==='true'});
+    return json({requests:results,mailEnabled:env.ENABLE_MAIL==='true'||env.RELAY_ENABLED==='true'});
    }
    if(req.method==='POST'&&url.pathname==='/api/requests'){
     if(req.headers.get('Content-Type')!=='application/json')return json({error:'JSON required'},415);
@@ -111,7 +111,7 @@ export default {
     if(count.total>=5)return json({error:'Daily request limit reached'},429);
     const result=await run(env,'INSERT OR IGNORE INTO media_requests(id,staff_email,staff_name,school,opponent,sport,event_date,coverage,recipient,status,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',id,staff.email,staff.name,d.school,d.opponent,d.sport,d.event_date,d.coverage,emailOk(recipient)?recipient:null,emailOk(recipient)?'queued':'needs_contact',now);
     if(result.meta.changes!==1)return json({error:'Request already exists'},409);
-    return json({id,status:emailOk(recipient)?'queued':'needs_contact',mailEnabled:env.ENABLE_MAIL==='true'},201);
+    return json({id,status:emailOk(recipient)?'queued':'needs_contact',mailEnabled:env.ENABLE_MAIL==='true'||env.RELAY_ENABLED==='true'},201);
    }
    return json({error:'Not found'},404);
   }catch{return json({error:'Service temporarily unavailable'},503);}
