@@ -6,9 +6,11 @@ const original = fs.readFileSync(file,'utf8');
 const data = JSON.parse(original.slice(original.indexOf(prefix)+prefix.length).trim().replace(/;$/,''));
 const key = process.env.OPENAI_API_KEY;
 const pending = data.events.filter(e=>e.auto_photo_story===true && e.article_type==='PHOTO ESSAY' && e.gallery.length);
-if (pending.length && !key) throw Error('Configure OPENAI_API_KEY to enable automatic research.');
-if (pending.length > 10) throw Error('More than 10 submissions: process in smaller batches to bound API costs.');
-for (const e of pending) {
+const hideRecap = e => { for (const k of ['article_type','article_headline','article_dek','article_body','article_score','article_highlights','article_source_url','article_source_label','article_sources']) delete e[k]; };
+if (pending.length && !key) console.warn('AI editorial is not configured; publishing albums without AI recaps.');
+if (pending.length > 10) console.warn('Editorial batch limit: remaining albums will publish without recaps.');
+for (const e of pending.slice(key ? 10 : 0)) hideRecap(e);
+for (const e of pending.slice(0,key ? 10 : 0)) {
   const request = async (instructions,input) => {
     const res = await fetch('https://api.openai.com/v1/responses',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.EDITORIAL_MODEL||'gpt-5-mini',tools:[{type:'web_search'}],tool_choice:'required',max_output_tokens:5000,instructions,input}),signal:AbortSignal.timeout(180000)});
     if(!res.ok) throw Error('Editorial API HTTP '+res.status);
@@ -35,7 +37,7 @@ for (const e of pending) {
     console.log('Generated AI recap:',e.slug);
   } catch(err) {
     console.warn('Recap held for review:',e.slug,err.message);
-    for(const k of ['article_type','article_headline','article_dek','article_body','article_score','article_highlights','article_source_url','article_source_label']) delete e[k];
+    hideRecap(e);
   }
 }
 const js='/* Generated editorial content */\n'+prefix+JSON.stringify(data).replace(/</g,'\\u003c')+';\n';
