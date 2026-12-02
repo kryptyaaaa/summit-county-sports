@@ -62,7 +62,12 @@ const copy = p => {
   const destination = path.join(target, p);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
   if (p.endsWith('.html') && p !== 'summitcountyconcerts/index.html') {
-    const html = fs.readFileSync(path.join(root, p), 'utf8');
+    let html = fs.readFileSync(path.join(root, p), 'utf8');
+    if (p === 'photographers.html' && process.env.STAFF_PORTAL_URL) {
+      const u = new URL(process.env.STAFF_PORTAL_URL);
+      if (u.protocol !== 'https:' || u.username || u.password || u.search || u.hash || !/^[A-Za-z0-9./:_-]+$/.test(u.href)) throw Error('Invalid staff portal URL');
+      html = html.replace(/<!-- STAFF_PORTAL_LINK -->[\s\S]*?<!-- END_STAFF_PORTAL_LINK -->/, '<a class="portal-cta" href="'+u.href+'">OPEN MEDIA CREDENTIAL DESK ↗</a>');
+    }
     const externalDataScript = /<script defer src="assets\/content-data\.js[^"]*"><\/script>/;
     if (!externalDataScript.test(html) && p !== 'stats.html' && p !== 'photographers.html') throw new Error(`Gallery data script missing from ${p}`);
     const current = html.replace(externalDataScript, inlineGalleryData).replace('</head>', `${analyticsSnippet}</head>`)
